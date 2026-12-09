@@ -1,0 +1,30 @@
+name: CI-CD MERN
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate
+        run: docker compose config --quiet
+
+      - name: Build
+        run: docker compose -p examen-mern build
+
+      - name: Deploy
+        run: docker compose -p examen-mern up -d
+
+      - name: Verify
+        run: |
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://localhost:3001/
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://localhost:3001/api/v1/people
+
+      - name: Containers
+        run: docker compose -p examen-mern ps

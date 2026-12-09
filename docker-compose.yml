@@ -1,0 +1,24 @@
+services:
+  mongo:
+    image: mongo:6
+    volumes:
+      - mern_data:/data/db
+
+  backend:
+    build: .
+    environment:
+      PORT: 3000
+      MONGO_URI: mongodb://mongo:27017/merndb
+    depends_on:
+      - mongo
+    restart: on-failure
+
+  frontend:
+    build: ./client
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
+volumes:
+  mern_data:
