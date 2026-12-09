@@ -6,25 +6,44 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-deploy:
+  test:
     runs-on: self-hosted
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate
-        run: docker compose config --quiet
+      - name: Validate configuration
+        run: |
+          docker compose config --quiet
+          test -f Dockerfile
+          test -f client/Dockerfile
+          test -f package.json
+          test -f client/package.json
 
-      - name: Build
+  build:
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Docker images
         run: docker compose -p examen-mern build
 
-      - name: Deploy
-        run: docker compose -p examen-mern up -d
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Verify
+      - name: Deploy containers
+        run: docker compose -p examen-mern up -d --no-build
+
+      - name: Verify application
         run: |
           curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://localhost:3001/
           curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://localhost:3001/api/v1/people
 
-      - name: Containers
+      - name: Show containers
         run: docker compose -p examen-mern ps
